@@ -4,8 +4,7 @@ export const createFaucet = (scene, materials) => {
   const { chromeMat, rubberMat } = materials;
 
   const faucetGroup = new THREE.Group();
-  // Move faucet slightly toward the right basin instead of centered between both
-  faucetGroup.position.set(0.7, 0, -1.4);
+  faucetGroup.position.set(0, 0, -1.4); 
 
   // Base
   const baseGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.25, 32);
@@ -33,11 +32,11 @@ export const createFaucet = (scene, materials) => {
 
   // Gooseneck
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.25, 0),       
-    new THREE.Vector3(0, 1.3, 0),        
-    new THREE.Vector3(0, 2.2, 0.3),      
-    new THREE.Vector3(0, 2.0, 0.9),      
-    new THREE.Vector3(0, 1.2, 1.2)       
+    new THREE.Vector3(0.25, 0.25, 0),       
+    new THREE.Vector3(0.25, 1.3, 0),        
+    new THREE.Vector3(0.25, 2.2, 0.3),      
+    new THREE.Vector3(0.25, 2.0, 0.9),      
+    new THREE.Vector3(0.25, 1.2, 1.2)       
   ]);
 
   const tubeGeo = new THREE.TubeGeometry(curve, 64, 0.06, 32, false);
@@ -47,7 +46,7 @@ export const createFaucet = (scene, materials) => {
 
   // Pull-down Head
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, 1.2, 1.2);
+  headGroup.position.set(0.25, 1.2, 1.2);
   headGroup.rotation.x = Math.PI / 2.2; 
 
   const headGeo = new THREE.CylinderGeometry(0.075, 0.085, 0.4, 32);
