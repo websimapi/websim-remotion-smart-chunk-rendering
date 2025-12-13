@@ -1,144 +1,6 @@
 import * as THREE from "three";
 
-export const createWaterSystem = (scene) => {
-  const particleCount = 3500;
-  const geometry = new THREE.BufferGeometry();
-  const positions = new Float32Array(particleCount * 3);
-  const sizes = new Float32Array(particleCount);
-  
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
-
-  const texture = getWaterTexture();
-
-  const material = new THREE.PointsMaterial({
-    color: 0x88ccff,
-    size: 0.06,
-    map: texture,
-    transparent: true,
-    opacity: 0.5,
-    depthWrite: false,
-    blending: THREE.NormalBlending, // Changed to NormalBlending for better visibility against bright sink
-    vertexColors: false
-  });
-
-  const particles = new THREE.Points(geometry, material);
-  scene.add(particles);
-
-  // Splash system (simple planes at bottom)
-  const splashCount = 5;
-  const splashes = [];
-  const splashGeo = new THREE.RingGeometry(0.05, 0.15, 16);
-  const splashMat = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.4,
-    side: THREE.DoubleSide
-  });
-
-  for(let i=0; i<splashCount; i++) {
-    const mesh = new THREE.Mesh(splashGeo, splashMat);
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.visible = false;
-    scene.add(mesh);
-    splashes.push(mesh);
-  }
-
-  return {
-    update: (frame, fps, sourceObject) => {
-      if (!sourceObject) return;
-
-      const positions = particles.geometry.attributes.position.array;
-      const time = frame / fps;
-      
-      // Get world transform
-      const worldPos = new THREE.Vector3();
-      sourceObject.getWorldPosition(worldPos);
-      const worldQuat = new THREE.Quaternion();
-      sourceObject.getWorldQuaternion(worldQuat);
-      
-      // Constants
-      const gravity = 9.8;
-      const initialSpeed = 2.0;
-      const spread = 0.05; // Nozzle width spread
-      
-      // Calculate flow direction vector (local Y of the tip cylinder)
-      const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(worldQuat).normalize();
-      
-      // Sink collision plane
-      const floorY = -0.75; 
-
-      // Estimate landing spot for splashes
-      const a = 0.5 * gravity;
-      const b = -dir.y * initialSpeed;
-      const c = floorY - worldPos.y; 
-      let landingT = 0;
-      if (Math.abs(a) > 0.001) {
-          const det = b*b - 4*a*c;
-          if (det >= 0) landingT = (-b + Math.sqrt(det)) / (2*a);
-      }
-      const landX = worldPos.x + dir.x * initialSpeed * landingT;
-      const landZ = worldPos.z + dir.z * initialSpeed * landingT;
-
-      for (let i = 0; i < particleCount; i++) {
-        // Deterministic properties based on index
-        const seed = i * 123.45;
-        const offsetTime = (seed % 1000) / 1000; // 0 to 1
-        
-        // Cycle duration for this particle
-        const lifetime = 0.8; // seconds to fall
-        const spawnTime = time - (time % lifetime) + offsetTime * lifetime;
-        let t = time - spawnTime;
-        if (t < 0) t += lifetime; // Wrap around for continuous flow
-
-        // Random jitter (deterministic)
-        const randX = (Math.sin(seed * 1.1) * 0.5) * spread;
-        const randZ = (Math.cos(seed * 1.3) * 0.5) * spread;
-        const speedVar = 1.0 + Math.sin(seed * 2.2) * 0.1;
-
-        // Physics: P = P0 + V0*t + 0.5*a*t^2
-        const x = worldPos.x + randX + (dir.x * initialSpeed * speedVar * t);
-        const y = worldPos.y + (dir.y * initialSpeed * speedVar * t) - (0.5 * gravity * t * t);
-        const z = worldPos.z + randZ + (dir.z * initialSpeed * speedVar * t);
-
-        // Collision logic
-        if (y < floorY) {
-          // Splash behavior
-          
-          // Flatten at bottom
-          positions[i * 3] = x + Math.sin(t * 50) * 0.1;
-          positions[i * 3 + 1] = floorY + Math.abs(Math.sin(t * 30) * 0.05);
-          positions[i * 3 + 2] = z + Math.cos(t * 50) * 0.1;
-          
-          // Fade out splash particles quickly?
-          // For this simple demo, we'll just clump them at the bottom to look like foam
-        } else {
-          positions[i * 3] = x;
-          positions[i * 3 + 1] = y;
-          positions[i * 3 + 2] = z;
-        }
-      }
-
-      particles.geometry.attributes.position.needsUpdate = true;
-
-      // Update Ripple/Splash meshes
-      const rippleT = time * 2;
-      splashes.forEach((splash, i) => {
-        const offset = i / splashCount;
-        let t = (rippleT + offset) % 1;
-        
-        splash.scale.setScalar(0.5 + t * 1.5);
-        splash.material.opacity = 0.4 * (1 - t);
-        
-        // Position at roughly where stream hits. 
-        splash.position.set(landX, floorY + 0.02, landZ);
-        splash.visible = true;
-      });
-    }
-  };
-};
-
-// Helper to generate a soft blurry dot texture
+// Helper to generate a soft blurry dot texture for mist/spray
 const getWaterTexture = () => {
   const canvas = document.createElement('canvas');
   canvas.width = 32;
@@ -155,5 +17,224 @@ const getWaterTexture = () => {
   
   const texture = new THREE.CanvasTexture(canvas);
   return texture;
+};
+
+export const createWaterSystem = (scene) => {
+  // 1. Main Stream - InstancedMesh for physical water appearance
+  // Using a capsule/sphere shape that we'll stretch to simulate motion blur
+  const particleCount = 1500;
+  const geometry = new THREE.SphereGeometry(0.012, 8, 8);
+  
+  const material = new THREE.MeshPhysicalMaterial({
+    color: 0xddeeff,        // Slightly blue tint
+    metalness: 0.1,
+    roughness: 0.05,        // Very smooth
+    transmission: 0.95,     // Glass-like transparency
+    thickness: 0.5,         // Volume simulation
+    ior: 1.33,              // Water Index of Refraction
+    envMapIntensity: 2.5,   // Strong reflections
+    transparent: true,
+    opacity: 0.8,
+  });
+
+  const streamMesh = new THREE.InstancedMesh(geometry, material, particleCount);
+  streamMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(streamMesh);
+
+  // 2. Mist/Splash - Point Cloud for fine spray at impact
+  const mistCount = 800;
+  const mistGeo = new THREE.BufferGeometry();
+  const mistPos = new Float32Array(mistCount * 3);
+  mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
+  
+  const mistMat = new THREE.PointsMaterial({
+    color: 0xffffff,
+    size: 0.06,
+    map: getWaterTexture(),
+    transparent: true,
+    opacity: 0.4,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const mistSystem = new THREE.Points(mistGeo, mistMat);
+  scene.add(mistSystem);
+
+  // 3. Surface Ripples - Ring Geometry
+  const rippleCount = 6;
+  const ripples = [];
+  const rippleGeo = new THREE.RingGeometry(0.02, 0.15, 32);
+  const rippleMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.3,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+
+  for(let i=0; i<rippleCount; i++) {
+    const r = new THREE.Mesh(rippleGeo, rippleMat.clone());
+    r.rotation.x = -Math.PI / 2;
+    r.visible = false;
+    scene.add(r);
+    ripples.push(r);
+  }
+
+  // Pre-allocate objects for matrix calculations to minimize Garbage Collection
+  const dummy = new THREE.Object3D();
+  const alignVec = new THREE.Vector3();
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const worldPos = new THREE.Vector3();
+  const worldQuat = new THREE.Quaternion();
+  const nozzleDir = new THREE.Vector3();
+
+  return {
+    update: (frame, fps, sourceObject) => {
+      if (!sourceObject) return;
+
+      const time = frame / fps;
+      
+      // Update Source Info from Faucet Tip
+      sourceObject.getWorldPosition(worldPos);
+      sourceObject.getWorldQuaternion(worldQuat);
+      
+      // Calculate Nozzle Direction (Local Y of cylinder -> World)
+      // We assume the cylinder's Y axis points "out" of the faucet
+      nozzleDir.set(0, 1, 0).applyQuaternion(worldQuat).normalize();
+      
+      // Adjust start position to tip of nozzle (mesh origin is center of cylinder)
+      worldPos.addScaledVector(nozzleDir, 0.05);
+
+      const gravity = 9.8;
+      const initialSpeed = 2.4; 
+      const floorY = -0.77; // Sink bottom level
+
+      // Calculate approximate impact point for secondary effects
+      // Physics: y(t) = y0 + vy*t - 0.5*g*t^2
+      // We need t when y(t) = floorY
+      const vy0 = nozzleDir.y * initialSpeed;
+      const dy = worldPos.y - floorY;
+      
+      let impactT = 0;
+      // 0.5*g*t^2 - vy0*t - dy = 0
+      const A = 0.5 * gravity;
+      const B = -vy0;
+      const C = -dy;
+      
+      if (Math.abs(A) > 0.001) {
+          const det = B*B - 4*A*C;
+          if (det >= 0) {
+              impactT = (-B + Math.sqrt(det)) / (2*A);
+          }
+      }
+      
+      const impactX = worldPos.x + nozzleDir.x * initialSpeed * impactT;
+      const impactZ = worldPos.z + nozzleDir.z * initialSpeed * impactT;
+
+
+      // --- Update Stream Particles ---
+      for (let i = 0; i < particleCount; i++) {
+        const seed = i * 1357.9;
+        const lifeDuration = 0.8; 
+        const offset = (seed % 1000) / 1000;
+        
+        let t = (time - offset * lifeDuration) % lifeDuration;
+        if (t < 0) t += lifeDuration;
+        
+        // Random Spread at source
+        const spread = 0.012;
+        const rX = (Math.sin(seed * 12.3) * spread);
+        const rZ = (Math.cos(seed * 45.6) * spread);
+        const vVar = 1.0 + Math.sin(seed * 78.9) * 0.05; // Velocity variation
+
+        // Kinematics
+        const vx = nozzleDir.x * initialSpeed * vVar;
+        const vz = nozzleDir.z * initialSpeed * vVar;
+        const vy = nozzleDir.y * initialSpeed * vVar - gravity * t;
+
+        let x = worldPos.x + rX + vx * t;
+        let y = worldPos.y + (nozzleDir.y * initialSpeed * vVar * t) - (0.5 * gravity * t * t);
+        let z = worldPos.z + rZ + vz * t;
+
+        // Scale & Orient based on state
+        if (y < floorY) {
+            // Collision / Splash behavior
+            const remT = t - impactT;
+            
+            // Particles that have hit the sink bottom
+            if (remT > 0) {
+                 // Chaotic bounce / slide
+                 // Flatten height
+                 y = floorY + Math.abs(Math.sin(remT * 25 + seed)) * 0.04 * Math.exp(-remT * 4);
+                 
+                 // Spread out horizontally
+                 x += vx * remT * 0.4 + Math.sin(seed * 11) * 0.02;
+                 z += vz * remT * 0.4 + Math.cos(seed * 11) * 0.02;
+                 
+                 // Squish scale to look like puddling water
+                 dummy.scale.set(1.5, 0.2, 1.5);
+                 dummy.quaternion.identity(); // Reset rotation
+            } else {
+                 y = floorY;
+                 dummy.scale.set(0,0,0); // Hide if glitching
+            }
+        } else {
+            // Air travel - stretch along velocity vector
+            const velMag = Math.sqrt(vx*vx + vy*vy + vz*vz);
+            const stretch = 1 + velMag * 0.25; // Stretch factor
+            
+            alignVec.set(vx, vy, vz).normalize();
+            dummy.quaternion.setFromUnitVectors(upVec, alignVec);
+            // Make thin and long
+            dummy.scale.set(0.6, stretch, 0.6); 
+        }
+
+        dummy.position.set(x, y, z);
+        
+        // Hide recycled particles cleanly at spawn
+        if (t < 0.02) dummy.scale.setScalar(0);
+
+        dummy.updateMatrix();
+        streamMesh.setMatrixAt(i, dummy.matrix);
+      }
+      streamMesh.instanceMatrix.needsUpdate = true;
+
+
+      // --- Update Mist (Spray at impact) ---
+      const mPos = mistSystem.geometry.attributes.position.array;
+      for(let i=0; i<mistCount; i++) {
+          const seed = i * 432.1;
+          const life = 0.5;
+          const offset = (seed % 1000) / 1000;
+          let t = (time - offset * life) % life;
+          if (t < 0) t += life;
+          
+          // Mist behaves like a fountain from impact point
+          const angle = seed * 50;
+          const rad = Math.random() * 0.3 * t;
+          
+          mPos[i*3] = impactX + Math.cos(angle) * rad;
+          // Arching up slightly
+          mPos[i*3+1] = floorY + t * 0.5 - (2.0 * t * t) + 0.02; 
+          mPos[i*3+2] = impactZ + Math.sin(angle) * rad;
+      }
+      mistSystem.geometry.attributes.position.needsUpdate = true;
+
+
+      // --- Update Ripples ---
+      ripples.forEach((r, i) => {
+          const cycle = 0.8;
+          const offset = i / rippleCount;
+          let t = (time + offset) % cycle;
+          let alpha = t / cycle;
+          
+          r.position.set(impactX, floorY + 0.005, impactZ);
+          r.scale.setScalar(0.2 + alpha * 2.5);
+          r.material.opacity = 0.3 * (1 - alpha);
+          r.visible = true;
+      });
+
+    }
+  };
 };
 
