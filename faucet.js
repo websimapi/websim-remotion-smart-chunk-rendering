@@ -4,7 +4,8 @@ export const createFaucet = (scene, materials) => {
   const { chromeMat, rubberMat } = materials;
 
   const faucetGroup = new THREE.Group();
-  faucetGroup.position.set(0, 0, -1.4); 
+  // Move faucet slightly toward the right basin instead of centered between both
+  faucetGroup.position.set(0.7, 0, -1.4);
 
   // Base
   const baseGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.25, 32);
