@@ -8,7 +8,7 @@ export const createDishes = (scene, materials) => {
 
   // --- Materials ---
   const darkCeramic = dirtyMat.clone();
-  darkCeramic.color.setHex(0x777777);
+  darkCeramic.color.setHex(0xdddddd);
   darkCeramic.map = dirty; // Ensure texture is preserved
 
   const woodBoardMat = new THREE.MeshStandardMaterial({
@@ -111,7 +111,7 @@ export const createDishes = (scene, materials) => {
 
   // 3. SINK - The "Sink Battle"
   // Floor level is roughly -0.775 due to sink depth
-  const sinkFloor = -0.77; 
+  const sinkFloor = -0.76; 
 
   // Left Basin - Full stack
   createStack(largePlateGeo, 6, -0.9, 0.0, sinkFloor, dirtyMat, 0.15);
