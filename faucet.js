@@ -14,6 +14,11 @@ export const createFaucet = (scene, materials) => {
   baseMesh.receiveShadow = true;
   faucetGroup.add(baseMesh);
 
+  // Swivel Group for rotating parts (Gooseneck, Handle, Head)
+  const swivelGroup = new THREE.Group();
+  swivelGroup.rotation.y = Math.PI / 5; // Rotate towards right sink
+  faucetGroup.add(swivelGroup);
+
   // Handle
   const handleGroup = new THREE.Group();
   handleGroup.position.set(0.14, 0.15, 0); 
@@ -28,25 +33,25 @@ export const createFaucet = (scene, materials) => {
   handleStick.rotation.z = Math.PI / 2;
   handleStick.position.x = 0.25;
   handleGroup.add(handleStick);
-  faucetGroup.add(handleGroup);
+  swivelGroup.add(handleGroup);
 
   // Gooseneck
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.25, 0.25, 0),       
-    new THREE.Vector3(0.25, 1.3, 0),        
-    new THREE.Vector3(0.25, 2.2, 0.3),      
-    new THREE.Vector3(0.25, 2.0, 0.9),      
-    new THREE.Vector3(0.25, 1.2, 1.2)       
+    new THREE.Vector3(0, 0.25, 0),       
+    new THREE.Vector3(0, 1.3, 0),        
+    new THREE.Vector3(0, 2.2, 0.3),      
+    new THREE.Vector3(0, 2.0, 0.9),      
+    new THREE.Vector3(0, 1.2, 1.2)       
   ]);
 
   const tubeGeo = new THREE.TubeGeometry(curve, 64, 0.06, 32, false);
   const tubeMesh = new THREE.Mesh(tubeGeo, chromeMat);
   tubeMesh.castShadow = true;
-  faucetGroup.add(tubeMesh);
+  swivelGroup.add(tubeMesh);
 
   // Pull-down Head
   const headGroup = new THREE.Group();
-  headGroup.position.set(0.25, 1.2, 1.2);
+  headGroup.position.set(0, 1.2, 1.2);
   headGroup.rotation.x = Math.PI / 2.2; 
 
   const headGeo = new THREE.CylinderGeometry(0.075, 0.085, 0.4, 32);
@@ -76,7 +81,7 @@ export const createFaucet = (scene, materials) => {
   btn2.scale.set(1, 1, 0.5);
   headGroup.add(btn2);
 
-  faucetGroup.add(headGroup);
+  swivelGroup.add(headGroup);
   
   scene.add(faucetGroup);
 };
