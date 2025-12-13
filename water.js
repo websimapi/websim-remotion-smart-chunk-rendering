@@ -45,25 +45,25 @@ export const createWaterSystem = (scene) => {
   }
 
   return {
-    update: (frame, fps, sourcePos) => {
-      if (!sourcePos) return;
+    update: (frame, fps, sourceObject) => {
+      if (!sourceObject) return;
 
       const positions = particles.geometry.attributes.position.array;
       const time = frame / fps;
       
+      // Get world transform
+      const worldPos = new THREE.Vector3();
+      sourceObject.getWorldPosition(worldPos);
+      const worldQuat = new THREE.Quaternion();
+      sourceObject.getWorldQuaternion(worldQuat);
+      
       // Constants
       const gravity = 9.8;
-      const initialSpeed = 2.0; // Initial push out of faucet
+      const initialSpeed = 2.0;
       const spread = 0.04; // Nozzle width spread
       
-      // Faucet direction (approximate based on rotation)
-      // The faucet is rotated Y=PI/5, Head is angled down. 
-      // We'll approximate the exit vector based on the source orientation if possible,
-      // but for now, we'll assume it shoots mostly down and slightly forward/right relative to faucet base.
-      // Based on scene: Faucet at (0,0,-1.4), Swivel 36 deg right.
-      
       // Calculate flow direction vector (local Z of the tip)
-      const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(sourcePos.quaternion).normalize();
+      const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(worldQuat).normalize();
       
       // Sink collision plane
       const floorY = -0.75; 
@@ -85,9 +85,9 @@ export const createWaterSystem = (scene) => {
         const speedVar = 1.0 + Math.sin(seed * 2.2) * 0.1;
 
         // Physics: P = P0 + V0*t + 0.5*a*t^2
-        const x = sourcePos.position.x + randX + (dir.x * initialSpeed * speedVar * t);
-        const y = sourcePos.position.y + (dir.y * initialSpeed * speedVar * t) - (0.5 * gravity * t * t);
-        const z = sourcePos.position.z + randZ + (dir.z * initialSpeed * speedVar * t);
+        const x = worldPos.x + randX + (dir.x * initialSpeed * speedVar * t);
+        const y = worldPos.y + (dir.y * initialSpeed * speedVar * t) - (0.5 * gravity * t * t);
+        const z = worldPos.z + randZ + (dir.z * initialSpeed * speedVar * t);
 
         // Collision logic
         if (y < floorY) {
