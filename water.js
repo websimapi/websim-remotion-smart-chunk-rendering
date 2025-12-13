@@ -103,7 +103,7 @@ export const createWaterSystem = (scene) => {
       nozzleDir.set(0, 1, 0).applyQuaternion(worldQuat).normalize();
       
       // Adjust start position to tip of nozzle (mesh origin is center of cylinder)
-      worldPos.addScaledVector(nozzleDir, 0.05);
+      worldPos.addScaledVector(nozzleDir, 0.005);
 
       const gravity = 9.8;
       const initialSpeed = 2.4; 
@@ -192,7 +192,7 @@ export const createWaterSystem = (scene) => {
         dummy.position.set(x, y, z);
         
         // Hide recycled particles cleanly at spawn
-        if (t < 0.02) dummy.scale.setScalar(0);
+        if (t < 0.01) dummy.scale.multiplyScalar(t / 0.01);
 
         dummy.updateMatrix();
         streamMesh.setMatrixAt(i, dummy.matrix);
