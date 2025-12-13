@@ -84,5 +84,8 @@ export const createFaucet = (scene, materials) => {
   swivelGroup.add(headGroup);
   
   scene.add(faucetGroup);
+
+  // Return the tip mesh to track position for water particles
+  return { tipMesh: headGroup.children.find(c => c.geometry && c.geometry.type === 'CylinderGeometry' && c.material.color.getHex() === 0x111111) || headGroup };
 };
 

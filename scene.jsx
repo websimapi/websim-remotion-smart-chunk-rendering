@@ -7,6 +7,7 @@ import { setupLighting, createEnvironment } from "./environment.js";
 import { createCounterAndSink } from "./sink.js";
 import { createFaucet } from "./faucet.js";
 import { createDishes } from "./dishes.js";
+import { createWaterSystem } from "./water.js";
 const createKitchenScene = (width, height) => {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#050505");
@@ -90,7 +91,7 @@ const KitchenSceneCanvas = () => {
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 117,
+      lineNumber: 118,
       columnNumber: 5
     }
   );
@@ -181,7 +182,7 @@ const KitchenSceneStandalone = () => {
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 224,
+      lineNumber: 225,
       columnNumber: 5
     }
   );
