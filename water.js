@@ -103,10 +103,11 @@ export const createWaterSystem = (scene) => {
       nozzleDir.set(0, 1, 0).applyQuaternion(worldQuat).normalize();
       
       // Adjust start position to tip of nozzle (mesh origin is center of cylinder)
-      worldPos.addScaledVector(nozzleDir, 0.005);
+      // Moving slightly negative (into the mesh) prevents the visible gap
+      worldPos.addScaledVector(nozzleDir, -0.04);
 
       const gravity = 9.8;
-      const initialSpeed = 2.4; 
+      const initialSpeed = 1.5; // Reduced speed to prevent excessive arcing
       const floorY = -0.77; // Sink bottom level
 
       // Calculate approximate impact point for secondary effects

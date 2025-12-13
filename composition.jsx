@@ -27,7 +27,7 @@ const SinkComposition = () => {
       Audio,
       {
         src: "/asset_running_water.mp3",
-        volume: 0.4,
+        volume: 0.8,
         loop: true
       },
       void 0,

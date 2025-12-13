@@ -30,15 +30,19 @@ export const useRendering = (config, playerRef) => {
     // Music
     const music = new Audio("/api - Sink Battle - Sonauto.ogg");
     music.crossOrigin = "anonymous";
+    music.preload = "auto";
     music.volume = 0.8; 
+    music.load();
     const musicSource = ctx.createMediaElementSource(music);
     musicSource.connect(dest);
 
     // Water SFX
     const water = new Audio("/asset_running_water.mp3");
     water.crossOrigin = "anonymous";
-    water.volume = 0.4;
+    water.preload = "auto";
+    water.volume = 0.8; // Increased volume for better audibility in download
     water.loop = true;
+    water.load();
     const waterSource = ctx.createMediaElementSource(water);
     waterSource.connect(dest);
 
@@ -148,8 +152,8 @@ export const useRendering = (config, playerRef) => {
 
       mediaRecorder.start();
       playerRef.current.play();
-      if (musicRef.current) musicRef.current.play();
-      if (waterRef.current) waterRef.current.play();
+      if (musicRef.current) musicRef.current.play().catch(e => console.warn("Music play failed", e));
+      if (waterRef.current) waterRef.current.play().catch(e => console.warn("Water play failed", e));
 
       // Stop after duration
       setTimeout(() => {
@@ -241,8 +245,8 @@ export const useRendering = (config, playerRef) => {
 
             mediaRecorder.resume();
             playerRef.current.play();
-            if (musicRef.current) musicRef.current.play();
-            if (waterRef.current) waterRef.current.play();
+            if (musicRef.current) musicRef.current.play().catch(e => console.warn("Music play failed", e));
+            if (waterRef.current) waterRef.current.play().catch(e => console.warn("Water play failed", e));
 
             // Record for duration
             await new Promise(r => setTimeout(r, durationMs));
