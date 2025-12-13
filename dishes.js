@@ -21,11 +21,33 @@ export const createDishes = (scene, materials) => {
   const bladeMat = new THREE.MeshStandardMaterial({ color: 0xeeeeee, metalness: 0.9, roughness: 0.1 });
 
   // --- Geometries ---
+  // Helper to create hollow vessels (Bowls, Cups) with thickness
+  const createVessel = (rTop, rBot, height, thick) => {
+    const pts = [];
+    // Outer shell (bottom-center to top-outer)
+    pts.push(new THREE.Vector2(0, 0));
+    pts.push(new THREE.Vector2(rBot, 0));
+    pts.push(new THREE.Vector2(rTop, height));
+    // Inner shell (top-inner to bottom-center)
+    pts.push(new THREE.Vector2(rTop - thick, height));
+    pts.push(new THREE.Vector2(rBot - thick, thick));
+    pts.push(new THREE.Vector2(0, thick));
+    
+    // Lathe geometry creates a shape by spinning the profile
+    const geo = new THREE.LatheGeometry(pts, 32);
+    geo.center(); // Center at (0,0,0) so Y range is [-h/2, h/2]
+    geo.parameters = { height }; // Attach height for stacking logic
+    return geo;
+  };
+
   // Using simplified geometries for performance but with enough detail for shadows
   const plateGeo = new THREE.CylinderGeometry(0.35, 0.25, 0.04, 32);
   const largePlateGeo = new THREE.CylinderGeometry(0.45, 0.35, 0.05, 32);
-  const bowlGeo = new THREE.CylinderGeometry(0.25, 0.15, 0.18, 32); // Deeper bowl
-  const cupGeo = new THREE.CylinderGeometry(0.12, 0.1, 0.25, 16);
+  
+  // Hollow bowls and cups
+  const bowlGeo = createVessel(0.25, 0.15, 0.18, 0.025); 
+  const cupGeo = createVessel(0.12, 0.1, 0.25, 0.02);
+  
   const boardGeo = new THREE.BoxGeometry(0.8, 0.05, 0.6);
 
   // --- Helpers ---

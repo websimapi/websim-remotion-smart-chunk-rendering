@@ -284,11 +284,11 @@ export const createCounterAndSink = (scene, materials) => {
   cabinetGroup.add(falsePanel);
   
   const doorW = (cW - 0.2) / 2;
-  const leftDoor = createDoor(doorW, doorH, "left");
+  const leftDoor = createDoor(doorW, doorH, "right");
   leftDoor.position.set(cX - doorW/2 - 0.02, bottomY + doorH/2, frontZ);
   cabinetGroup.add(leftDoor);
   
-  const rightDoor = createDoor(doorW, doorH, "right");
+  const rightDoor = createDoor(doorW, doorH, "left");
   rightDoor.position.set(cX + doorW/2 + 0.02, bottomY + doorH/2, frontZ);
   cabinetGroup.add(rightDoor);
   
