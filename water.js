@@ -13,10 +13,10 @@ export const createWaterSystem = (scene) => {
 
   const material = new THREE.PointsMaterial({
     color: 0xaaddff,
-    size: 0.1,
+    size: 0.15,
     map: texture,
     transparent: true,
-    opacity: 0.6,
+    opacity: 0.8,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     vertexColors: false
@@ -68,6 +68,18 @@ export const createWaterSystem = (scene) => {
       // Sink collision plane
       const floorY = -0.75; 
 
+      // Estimate landing spot for splashes
+      const a = 0.5 * gravity;
+      const b = -dir.y * initialSpeed;
+      const c = floorY - worldPos.y; 
+      let landingT = 0;
+      if (Math.abs(a) > 0.001) {
+          const det = b*b - 4*a*c;
+          if (det >= 0) landingT = (-b + Math.sqrt(det)) / (2*a);
+      }
+      const landX = worldPos.x + dir.x * initialSpeed * landingT;
+      const landZ = worldPos.z + dir.z * initialSpeed * landingT;
+
       for (let i = 0; i < particleCount; i++) {
         // Deterministic properties based on index
         const seed = i * 123.45;
@@ -92,7 +104,6 @@ export const createWaterSystem = (scene) => {
         // Collision logic
         if (y < floorY) {
           // Splash behavior
-          const bounceTime = t - (sourcePos.position.y - floorY) / (gravity * 0.5); // very rough approx
           
           // Flatten at bottom
           positions[i * 3] = x + Math.sin(t * 50) * 0.1;
@@ -120,9 +131,7 @@ export const createWaterSystem = (scene) => {
         splash.material.opacity = 0.4 * (1 - t);
         
         // Position at roughly where stream hits. 
-        // We can estimate this analytically or just pick a spot in the right sink basin.
-        // Right basin is roughly X=0.8
-        splash.position.set(0.85, floorY + 0.02, 0.4);
+        splash.position.set(landX, floorY + 0.02, landZ);
         splash.visible = true;
       });
     }
