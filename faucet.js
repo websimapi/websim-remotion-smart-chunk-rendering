@@ -52,7 +52,7 @@ export const createFaucet = (scene, materials) => {
   // Pull-down Head
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 1.2, 1.2);
-  headGroup.rotation.x = Math.PI / 2.2; 
+  headGroup.rotation.x = Math.PI / 2.1; // Steeper angle for downward spray
 
   const headGeo = new THREE.CylinderGeometry(0.075, 0.085, 0.4, 32);
   const headMesh = new THREE.Mesh(headGeo, chromeMat);

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 export const createWaterSystem = (scene) => {
-  const particleCount = 2000;
+  const particleCount = 3500;
   const geometry = new THREE.BufferGeometry();
   const positions = new Float32Array(particleCount * 3);
   const sizes = new Float32Array(particleCount);
@@ -12,13 +12,13 @@ export const createWaterSystem = (scene) => {
   const texture = getWaterTexture();
 
   const material = new THREE.PointsMaterial({
-    color: 0xaaddff,
-    size: 0.15,
+    color: 0x88ccff,
+    size: 0.06,
     map: texture,
     transparent: true,
-    opacity: 0.8,
+    opacity: 0.5,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending, // Changed to NormalBlending for better visibility against bright sink
     vertexColors: false
   });
 
@@ -60,10 +60,10 @@ export const createWaterSystem = (scene) => {
       // Constants
       const gravity = 9.8;
       const initialSpeed = 2.0;
-      const spread = 0.04; // Nozzle width spread
+      const spread = 0.05; // Nozzle width spread
       
-      // Calculate flow direction vector (local Z of the tip)
-      const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(worldQuat).normalize();
+      // Calculate flow direction vector (local Y of the tip cylinder)
+      const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(worldQuat).normalize();
       
       // Sink collision plane
       const floorY = -0.75; 
